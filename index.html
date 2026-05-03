@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>مكتب الرفاه · نظام محاسبي متكامل</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Login Overlay -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <div class="login-logo">🏛️</div>
+            <div class="login-title">مكتب الرفاه</div>
+            <div class="login-subtitle">نظام محاسبي متكامل</div>
+            <div class="input-group">
+                <label>👤 اسم المستخدم</label>
+                <input type="text" id="loginUser" placeholder="أدخل اسم المستخدم" autocomplete="username">
+            </div>
+            <div class="input-group">
+                <label>🔒 كلمة المرور</label>
+                <input type="password" id="loginPass" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+            </div>
+            <button class="btn btn-gold" style="width:100%;margin-top:8px;" onclick="handleLogin()">
+                <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+            </button>
+            <p style="font-size:0.72rem;color:var(--text-secondary);margin-top:12px;text-align:center;">🔒 تم تأمين النظام بنظام إدارة مستخدمين متقدم</p>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Main App Shell -->
+    <div class="app-shell" id="appShell" style="display:none;">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-logo">🏛️</span>
+                <span class="sidebar-brand">مكتب الرفاه</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a data-page="dashboard" class="active" onclick="navigateTo('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> لوحة التحكم
+                </a>
+                <a data-page="profits" onclick="navigateTo('profits')">
+                    <i class="fas fa-calculator"></i> الأرباح والمصروفات
+                </a>
+                <a data-page="clients" onclick="navigateTo('clients')">
+                    <i class="fas fa-address-book"></i> العملاء
+                </a>
+                <a data-page="reports" onclick="navigateTo('reports')">
+                    <i class="fas fa-file-invoice"></i> التقارير المحاسبية
+                </a>
+                <a data-page="settings" onclick="navigateTo('settings')">
+                    <i class="fas fa-cogs"></i> الإعدادات
+                </a>
+                <a data-page="tools" onclick="navigateTo('tools')">
+                    <i class="fas fa-tools"></i> أدوات متقدمة
+                </a>
+                <a data-page="audit" onclick="navigateTo('audit')">
+                    <i class="fas fa-history"></i> سجل النشاطات
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn btn-outline btn-sm" onclick="exportBackup()">
+                    <i class="fas fa-download"></i> تصدير البيانات
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="document.getElementById('importFile').click()">
+                    <i class="fas fa-upload"></i> استيراد البيانات
+                </button>
+                <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)">
+                <button class="btn btn-danger btn-sm" onclick="handleLogout()">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="main-area">
+            <header class="topbar">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                    <h2 class="page-title" id="pageTitle">لوحة التحكم</h2>
+                </div>
+                <div class="topbar-actions">
+                    <input type="text" class="search-input" id="globalSearch" placeholder="🔍 بحث..." oninput="handleGlobalSearch()">
+                    <button class="theme-toggle" onclick="toggleTheme()" title="تغيير المظهر">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-scroll" id="contentScroll">
+                
+                <!-- Dashboard Page -->
+                <div class="page active" id="page-dashboard">
+                    <div class="stats-grid" id="dashboardStats"></div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📈 الأرباح اليومية (آخر 30 يوم)</span></div>
+                        <div class="chart-container"><canvas id="profitChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🏆 أعلى البائعين ربحية</span></div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>البائع / الجهة</th><th>عدد المعاملات</th><th>صافي الأرباح</th></tr></thead>
+                                <tbody id="topSellersTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profits Page -->
+                <div class="page" id="page-profits">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">💰 سجل العمليات</span>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <div class="filters-row">
+                                    <select id="filterCurrency" onchange="renderProfits()">
+                                        <option value="all">🌐 جميع العملات</option>
+                                        <option value="USD">💵 دولار أمريكي (USD)</option>
+                                        <option value="TRY">🇹🇷 ليرة تركية (TRY)</option>
+                                        <option value="SYP">🇸🇾 ليرة سورية (SYP)</option>
+                                    </select>
+                                    <input type="date" id="filterDateFrom" onchange="renderProfits()" title="من تاريخ">
+                                    <input type="date" id="filterDateTo" onchange="renderProfits()" title="إلى تاريخ">
+                                </div>
+                                <button class="btn btn-gold btn-sm" onclick="openProfitModal()">
+                                    <i class="fas fa-plus"></i> إضافة عملية
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>التاريخ</th><th>البائع / الجهة</th><th>الشراء</th><th>البيع</th><th>المصروفات</th><th>الصافي</th><th>العملة</th><th>الإجراءات</th></tr></thead>
+                                <tbody id="profitsTable"></tbody>
+                            </table>
+                        </div>
+                        <div class="empty-state" id="profitsEmpty" style="display:none;">📭 لا توجد أي بيانات مدخلة بعد</div>
+                    </div>
+                </div>
+
+                <!-- Clients Page -->
+                <div class="page" id="page-clients">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">👥 سجل العملاء</span>
+                            <button class="btn btn-gold btn-sm" onclick="openClientModal()">
+                                <i class="fas fa-user-plus"></i> إضافة عميل
+                            </button>
+                        </div>
+                        <div class="client-cards" id="clientCards"></div>
+                        <div class="empty-state" id="clientsEmpty" style="display:none;">👤 لا يوجد عملاء مسجلين</div>
+                    </div>
+                    <div class="card" id="clientDetailCard" style="display:none;">
+                        <div class="card-header">
+                            <span class="card-title" id="clientDetailTitle">📂 معاملات العميل</span>
+                            <div>
+                                <button class="btn btn-primary btn-sm" onclick="openClientTransactionModal()">
+                                    <i class="fas fa-plus"></i> إضافة قيد
+                                </button>
+                                <button class="btn btn-outline btn-sm" onclick="closeClientDetail()">
+                                    <i class="fas fa-times"></i> إغلاق
+                                </button>
+                            </div>
+                        </div>
+                        <div id="clientBalanceSummary" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>العملة</th><th>الإجراءات</th></tr></thead>
+                                <tbody id="clientTransactionsTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports Page -->
+                <div class="page" id="page-reports">
+                    <div class="stats-grid" id="reportStats"></div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📤 تصدير التقارير المالية</span>
+                            <div>
+                                <button class="btn btn-success btn-sm" onclick="exportToExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+                                <button class="btn btn-danger btn-sm" onclick="exportToPDF()"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📊 ملخص الميزانية حسب العملة</span></div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>العملة</th><th>عدد العمليات</th><th>إجمالي الشراء</th><th>إجمالي البيع</th><th>إجمالي المصروفات</th><th>صافي الربح</th></tr></thead>
+                                <tbody id="currencySummaryTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div class="page" id="page-settings">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">⚙️ الإعدادات العامة</span></div>
+                        <div class="form-group" style="margin-bottom:12px;">
+                            <label>👤 اسم المستخدم الحالي (المدير)</label>
+                            <input type="text" id="settingsUser" disabled style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:var(--font-primary);background:var(--surface-alt);color:var(--text);opacity:0.6;">
+                        </div>
+                        <div class="form-group" style="margin-bottom:12px;">
+                            <label>🔒 كلمة المرور الحالية (المدير)</label>
+                            <input type="password" id="settingsPass" disabled style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:var(--font-primary);background:var(--surface-alt);color:var(--text);opacity:0.6;">
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="openUsersModal()"><i class="fas fa-users"></i> إدارة المستخدمين</button>
+                        <hr style="border-color:var(--border);margin:20px 0;">
+                        <button class="btn btn-danger btn-sm" onclick="resetAllData()"><i class="fas fa-trash-alt"></i> حذف جميع البيانات وصفر الحسابات</button>
+                    </div>
+                </div>
+
+                <!-- Tools Page -->
+                <div class="page" id="page-tools">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">💱 محول العملات</span></div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">
+                            <div>
+                                <label style="display:block;font-weight:600;margin-bottom:8px;">💵 سعر الصرف (دولار → ليرة تركية)</label>
+                                <input type="number" id="usdToTryRate" placeholder="مثال: 30" step="0.01" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                            </div>
+                            <div>
+                                <label style="display:block;font-weight:600;margin-bottom:8px;">🇸🇾 سعر الصرف (دولار → ليرة سورية)</label>
+                                <input type="number" id="usdToSypRate" placeholder="مثال: 5000" step="0.01" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                            </div>
+                        </div>
+                        <button class="btn btn-gold btn-sm" onclick="saveExchangeRates()" style="margin-top:12px;"><i class="fas fa-save"></i> حفظ أسعار الصرف</button>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🔄 تحويل المبالغ</span></div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+                            <div>
+                                <label>المبلغ</label>
+                                <input type="number" id="convertAmount" placeholder="0.00" step="0.01" style="width:100%;padding:8px;border:2px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                            </div>
+                            <div>
+                                <label>من العملة</label>
+                                <select id="convertFrom" style="width:100%;padding:8px;border:2px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                                    <option value="USD">💵 دولار</option>
+                                    <option value="TRY">🇹🇷 ليرة تركية</option>
+                                    <option value="SYP">🇸🇾 ليرة سورية</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>إلى العملة</label>
+                                <select id="convertTo" style="width:100%;padding:8px;border:2px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                                    <option value="USD">💵 دولار</option>
+                                    <option value="TRY">🇹🇷 ليرة تركية</option>
+                                    <option value="SYP">🇸🇾 ليرة سورية</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="convertCurrency()" style="margin-top:12px;"><i class="fas fa-exchange-alt"></i> تحويل</button>
+                        <div id="conversionResult" style="margin-top:12px;padding:12px;background:var(--surface-alt);border-radius:8px;text-align:center;font-weight:700;display:none;"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📊 إحصائيات ذكية</span></div>
+                        <div id="smartStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;"></div>
+                    </div>
+                </div>
+
+                <!-- Audit Log Page -->
+                <div class="page" id="page-audit">
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">📋 سجل النشاطات والعمليات</span></div>
+                        <div class="table-wrapper" style="max-height:500px;overflow-y:auto;">
+                            <table>
+                                <thead><tr><th>الوقت</th><th>المستخدم</th><th>النوع</th><th>الوصف</th><th>التفاصيل</th></tr></thead>
+                                <tbody id="auditTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="empty-state" id="auditEmpty" style="display:none;">📭 لا توجد نشاطات مسجلة بعد</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profit Modal -->
+    <div class="modal-overlay" id="profitModalOverlay">
+        <div class="modal">
+            <h3 id="profitModalTitle">➕ إضافة عملية</h3>
+            <div class="form-group"><label>👤 البائع / الجهة</label><input type="text" id="profitSeller" placeholder="اسم البائع أو المورد"></div>
+            <div class="form-group"><label>💸 مبلغ الشراء (التكلفة)</label><input type="number" id="profitBuy" placeholder="0.00" step="0.01" oninput="calcProfitPreview()"></div>
+            <div class="form-group"><label>💰 مبلغ البيع (الإيراد)</label><input type="number" id="profitSell" placeholder="0.00" step="0.01" oninput="calcProfitPreview()"></div>
+            <div class="form-group"><label>🧾 مصروفات إضافية (اختياري)</label><input type="number" id="profitExpense" placeholder="0.00" step="0.01" oninput="calcProfitPreview()"></div>
+            <div class="form-group"><label>💱 العملة</label>
+                <select id="profitCurrency" onchange="calcProfitPreview()"><option value="USD">💵 دولار</option><option value="TRY">🇹🇷 ليرة تركية</option><option value="SYP">🇸🇾 ليرة سورية</option></select>
+            </div>
+            <div class="profit-preview" id="profitPreview">صافي الربح: 0.00</div>
+            <input type="hidden" id="profitEditId">
+            <div class="modal-actions">
+                <button class="btn btn-outline btn-sm" onclick="closeProfitModal()">إلغاء</button>
+                <button class="btn btn-gold btn-sm" onclick="saveProfit()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Modal -->
+    <div class="modal-overlay" id="clientModalOverlay">
+        <div class="modal">
+            <h3 id="clientModalTitle">➕ إضافة عميل جديد</h3>
+            <div class="form-group"><label>👤 اسم العميل</label><input type="text" id="clientName" placeholder="الاسم الكامل"></div>
+            <div class="form-group"><label>📱 رقم الواتساب</label><input type="text" id="clientPhone" placeholder="905xxxxxxxxx"></div>
+            <input type="hidden" id="clientEditId">
+            <div class="modal-actions">
+                <button class="btn btn-outline btn-sm" onclick="closeClientModal()">إلغاء</button>
+                <button class="btn btn-gold btn-sm" onclick="saveClient()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Transaction Modal -->
+    <div class="modal-overlay" id="clientTransModalOverlay">
+        <div class="modal">
+            <h3>💼 قيد مالي جديد</h3>
+            <div class="form-group"><label>👤 اسم العميل</label><select id="clientTransClient"></select></div>
+            <div class="form-group"><label>📋 نوع القيد</label><select id="clientTransType"><option value="لنا">لنا (مدين / يطالب)</option><option value="لكم">لكم (دائن / يستحق)</option></select></div>
+            <div class="form-group"><label>💱 العملة</label>
+                <select id="clientTransCurrency"><option value="USD">💵 دولار</option><option value="TRY">🇹🇷 ليرة تركية</option><option value="SYP">🇸🇾 ليرة سورية</option></select>
+            </div>
+            <div class="form-group"><label>💵 المبلغ</label><input type="number" id="clientTransAmount" step="0.01" placeholder="0.00"></div>
+            <input type="hidden" id="clientTransEditId">
+            <div class="modal-actions">
+                <button class="btn btn-outline btn-sm" onclick="closeClientTransModal()">إلغاء</button>
+                <button class="btn btn-gold btn-sm" onclick="saveClientTransaction()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Management Modal -->
+    <div class="modal-overlay" id="usersModalOverlay">
+        <div class="modal" style="width:700px;max-width:95vw;">
+            <h3>👥 إدارة المستخدمين</h3>
+            <div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="newUsername" placeholder="اسم المستخدم الجديد" style="flex:1;min-width:150px;padding:8px;border:2px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                <input type="password" id="newUserPassword" placeholder="كلمة المرور" style="flex:1;min-width:150px;padding:8px;border:2px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-family:var(--font-primary);">
+                <button class="btn btn-gold btn-sm" onclick="addNewUser()"><i class="fas fa-plus"></i> إضافة</button>
+            </div>
+            <div class="table-wrapper" style="max-height:400px;overflow-y:auto;">
+                <table>
+                    <thead><tr><th>اسم المستخدم</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>الإجراءات</th></tr></thead>
+                    <tbody id="usersTableBody"></tbody>
+                </table>
+            </div>
+            <div class="modal-actions" style="margin-top:16px;">
+                <button class="btn btn-outline btn-sm" onclick="closeUsersModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
